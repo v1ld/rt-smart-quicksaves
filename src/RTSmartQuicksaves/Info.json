@@ -1,0 +1,9 @@
+{
+  "Id": "RTSmartQuicksaves",
+  "DisplayName": "Smart Quicksaves",
+  "Author": "v1ld",
+  "Version": "1.0.0",
+  "ManagerVersion": "0.22.15",
+  "AssemblyName": "RTSmartQuicksaves.dll",
+  "EntryMethod": "RTSmartQuicksaves.Main.Load"
+}

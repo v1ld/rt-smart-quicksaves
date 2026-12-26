@@ -1,0 +1,14 @@
+src/**/bin/
+src/**/obj/
+tests/**/bin/
+tests/**/obj/
+dist/
+.vs/
+.idea/
+*.user
+# Game assemblies are copyrighted and must never be committed.
+*.dll
+
+# local only
+state/
+tmp/

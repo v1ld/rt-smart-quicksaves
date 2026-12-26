@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net481</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>RTSmartQuicksaves</AssemblyName>
+    <RootNamespace>RTSmartQuicksaves</RootNamespace>
+    <Version>1.0.0</Version>
+    <Deterministic>true</Deterministic>
+    <DebugType>none</DebugType>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <!-- Not needed, and the SDK git reader fails on SHA-256 git repositories. -->
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+
+    <!-- Directory with the game's managed DLLs plus UnityModManager.dll.
+         Override with -p:RTRefs=/path or the RT_REFS environment variable. -->
+    <RTRefs Condition="'$(RTRefs)' == ''">$(RT_REFS)</RTRefs>
+    <RTRefs Condition="'$(RTRefs)' == ''">$(MSBuildProjectDirectory)/../../../rt-refs</RTRefs>
+    <DistDir>$(MSBuildProjectDirectory)/../../dist/RTSmartQuicksaves</DistDir>
+
+    <!-- Compile against the game's own mscorlib, not a reference-assembly package. -->
+    <NoStdLib>true</NoStdLib>
+    <NoCompilerStandardLib>true</NoCompilerStandardLib>
+    <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
+    <AutomaticallyUseReferenceAssemblyPackages>false</AutomaticallyUseReferenceAssemblyPackages>
+    <FrameworkPathOverride>$(RTRefs)</FrameworkPathOverride>
+    <EnableFrameworkPathOverride>true</EnableFrameworkPathOverride>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="$(RTRefs)/*.dll">
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target Name="CheckRefs" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(RTRefs)/Code.dll')" Text="Code.dll not found in '$(RTRefs)'. Set -p:RTRefs=/path/to/dlls or RT_REFS." />
+  </Target>
+
+  <Target Name="Dist" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+    <RemoveDir Directories="$(DistDir)" />
+    <Copy SourceFiles="$(TargetPath);$(MSBuildProjectDirectory)/Info.json" DestinationFolder="$(DistDir)" />
+  </Target>
+
+</Project>

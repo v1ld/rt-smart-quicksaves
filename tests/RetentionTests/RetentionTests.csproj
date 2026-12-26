@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <!-- Not needed, and the SDK git reader fails on SHA-256 git repositories. -->
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../../src/RTSmartQuicksaves/Retention.cs" />
+    <Compile Include="../../src/RTSmartQuicksaves/Numbering.cs" />
+  </ItemGroup>
+
+</Project>
