@@ -111,6 +111,16 @@ internal static class Program
         Equal("first run: 12 close saves", "0,16,18,20,22,24", sim.PlayTimes());
         Equal("first run: removed", "s2,s3,s4,s5,s6,s7,s8", string.Join(",", gone));
 
+        // Deleted saves came back from another computer: 27 under 5/10/15. Pruned before the save.
+        sim = new Sim(5, 10, 15);
+        for (int i = 0; i < 27; i++) sim.Add(10 * i, 10 * i);
+        Check("came back: 27 are too many", Retention.TooMany(sim.Saves.Count, 5, 10));
+        sim.Prune(null);
+        Equal("came back: after pruning before the save", "15", sim.Saves.Count.ToString());
+        Check("came back: room for a new one", !Retention.TooMany(sim.Saves.Count, 5, 10));
+        Equal("too many: only above newest + older + 5", "False,True",
+            Retention.TooMany(20, 5, 10) + "," + Retention.TooMany(21, 5, 10));
+
         // Same input again, nothing new.
         foreach (int[] c in new[] { new[] { 5, 5, 30 }, new[] { 10, 0, 30 }, new[] { 1, 0, 30 }, new[] { 5, 3, 0 } })
         {
@@ -140,6 +150,31 @@ internal static class Program
             }
         }
         Console.WriteLine("ok    random play: limit, newest kept, stable (500 runs of 100 saves)");
+
+        // Pruning before a save as well as after it leaves the same saves as only after it.
+        for (int run = 0; run < 2000; run++)
+        {
+            int n = random.Next(1, 8), m = random.Next(0, 8), spacing = random.Next(0, 13) * 5;
+            var once = new Sim(n, m, spacing);
+            var twice = new Sim(n, m, spacing);
+            double real = 0;
+            for (int i = random.Next(1, 40); i >= 0; i--)
+            {
+                real += random.Next(0, 20);
+                double play = random.Next(0, 300);
+                if (i == 0) twice.Prune(null);
+                string added = once.Add(real, play);
+                twice.Add(real, play);
+                if (i == 0)
+                {
+                    once.Prune(added);
+                    twice.Prune(added);
+                }
+            }
+            Check("before and after: same saves left",
+                once.Saves.Select(s => s.Id).SequenceEqual(twice.Saves.Select(s => s.Id)), quiet: true);
+        }
+        Console.WriteLine("ok    pruning before and after a save leaves the same as only after (2000 runs)");
 
         const string p = "Quick ";
         Equal("number: none yet", "1", Numbering.Next(new string[0], p).ToString());

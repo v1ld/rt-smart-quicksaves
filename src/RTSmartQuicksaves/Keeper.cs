@@ -7,6 +7,7 @@ using Kingmaker.Code.UI.MVVM.VM.WarningNotification;
 using Kingmaker.EntitySystem.Persistence;
 using Kingmaker.PubSubSystem;
 using Kingmaker.PubSubSystem.Core;
+using Kingmaker.Settings;
 
 namespace RTSmartQuicksaves
 {
@@ -20,10 +21,53 @@ namespace RTSmartQuicksaves
         /// </summary>
         private static bool s_PruningBroken;
 
+        /// <summary>Removed before the save under way, to count them in its message.</summary>
+        private static int s_RemovedBefore;
+
         internal static void Reset()
         {
             s_SlotErrorLogged = false;
             s_PruningBroken = false;
+            s_RemovedBefore = 0;
+        }
+
+        /// <summary>
+        /// Quicksaves deleted on one computer can come back from another through Steam Cloud. With
+        /// too many of them, NewSlot would overwrite the oldest and the new save would get its old
+        /// name. So apply the rule before the save as well, but only then.
+        /// </summary>
+        internal static void BeforeQuicksave(SaveManager manager)
+        {
+            s_RemovedBefore = 0;
+            if (s_PruningBroken)
+            {
+                return;
+            }
+            try
+            {
+                // The game asks for a slot before it checks whether saving is allowed at all.
+                if (SettingsRoot.Difficulty.OnlyOneSave.GetValue() || !manager.IsSaveAllowed(SaveInfo.SaveType.Quick))
+                {
+                    return;
+                }
+                Settings settings = Main.Settings;
+                int count = Quicksaves(manager, PlaythroughId()).Count;
+                if (!Retention.TooMany(count, settings.NewestToKeep, settings.OlderToKeep))
+                {
+                    return;
+                }
+                string skip = manager.CurrentState == SaveManager.State.Saving
+                    ? "another save is under way"
+                    : Prune(manager, null, out _, out s_RemovedBefore);
+                Main.Log(skip != null
+                    ? $"{count} quicksaves, too many to add one, but not pruned before saving: {skip}"
+                    : $"{count} quicksaves, too many to add one: removed {s_RemovedBefore} before saving, so that the new save gets its own slot.");
+            }
+            catch (Exception e)
+            {
+                // The save goes on as without this step; the pruning after it decides what is broken.
+                Main.LogException("Pruning before the quicksave failed", e);
+            }
         }
 
         /// <summary>A new quicksave slot, or the game's own choice if that is not possible.</summary>
@@ -41,7 +85,7 @@ namespace RTSmartQuicksaves
                 // Safety net: if pruning keeps being skipped, stop adding slots well before they
                 // pile up, and let the game reuse its own.
                 Settings settings = Main.Settings;
-                if (existing.Count > settings.NewestToKeep + settings.OlderToKeep + 5)
+                if (Retention.TooMany(existing.Count, settings.NewestToKeep, settings.OlderToKeep))
                 {
                     Main.Log("Too many quicksaves are waiting to be pruned; overwriting the oldest.");
                     return Fallback(manager, fromGame);
@@ -103,7 +147,7 @@ namespace RTSmartQuicksaves
                 }
                 else if (Main.Settings.ShowMessage)
                 {
-                    ShowMessage(kept, removed);
+                    ShowMessage(kept, removed + s_RemovedBefore);
                 }
             }
             catch (Exception e)
@@ -112,9 +156,13 @@ namespace RTSmartQuicksaves
                 Main.LogException("Pruning failed; the game reuses its own slots until it works again", e);
                 Main.WarnPruningFailed();
             }
+            s_RemovedBefore = 0;
         }
 
-        /// <summary>Returns why nothing was done, or null.</summary>
+        /// <summary>
+        /// Returns why nothing was done, or null. <paramref name="saved"/> is the save just made, or
+        /// null before a save.
+        /// </summary>
         private static string Prune(SaveManager manager, SaveInfo saved, out int kept, out int removed)
         {
             kept = removed = 0;
@@ -125,7 +173,7 @@ namespace RTSmartQuicksaves
             }
 #endif
             string gameId = PlaythroughId();
-            if (string.IsNullOrEmpty(gameId) || saved.GameId != gameId)
+            if (string.IsNullOrEmpty(gameId) || (saved != null && saved.GameId != gameId))
             {
                 return "the save is not from the current playthrough";
             }
@@ -146,8 +194,8 @@ namespace RTSmartQuicksaves
                     && s.OperationState == SaveInfo.StateType.None && !s.IsReceivedFromOtherPlayer)
                 .GroupBy(s => s.FileName)
                 .ToDictionary(g => g.Key, g => g.Last());
-            string newId = saved.FileName;
-            if (newId == null || !saves.ContainsKey(newId))
+            string newId = saved?.FileName;
+            if (saved != null && (newId == null || !saves.ContainsKey(newId)))
             {
                 return "the new save is not in the save list";
             }
@@ -165,7 +213,8 @@ namespace RTSmartQuicksaves
             }
             removed = surplus.Count;
             kept = saves.Count - removed;
-            Detail($"{kept} kept, {removed} removed");
+            // The settings in force, so that the log explains a decision made before a change.
+            Detail($"{kept} kept, {removed} removed (newest {settings.NewestToKeep}, older {settings.OlderToKeep}, {settings.SpacingMinutes} min)");
             return null;
         }
 

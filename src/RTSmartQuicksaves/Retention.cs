@@ -26,10 +26,16 @@ namespace RTSmartQuicksaves
             }
         }
 
+        /// <summary>Quicksaves above newest + older that are tolerated before no new slot is added.</summary>
+        public const int Slack = 5;
+
+        public static bool TooMany(int count, int newest, int older) => count > newest + older + Slack;
+
         /// <summary>
         /// Ids to delete, oldest first. Keeps the newest saves whatever their spacing, then up to
         /// <paramref name="older"/> older ones that are at least <paramref name="spacing"/> apart.
-        /// <paramref name="newId"/>, the save just made, is never returned.
+        /// <paramref name="newId"/>, the save just made, is never returned;
+        /// null when pruning before a save.
         /// </summary>
         public static List<string> SelectForDeletion(IEnumerable<Entry> saves, string newId,
             int newest, int older, TimeSpan spacing)

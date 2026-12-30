@@ -35,7 +35,8 @@ namespace RTSmartQuicksaves
                     postSave == null ? "PostSaveCallback" : nameof(SaveManager.GetNextQuickslot));
             }
             harmony.Patch(postSave, postfix: new HarmonyMethod(typeof(Patches), nameof(AfterSave)));
-            harmony.Patch(nextSlot, postfix: new HarmonyMethod(typeof(Patches), nameof(AfterNextQuickslot)));
+            harmony.Patch(nextSlot, prefix: new HarmonyMethod(typeof(Patches), nameof(BeforeNextQuickslot)),
+                postfix: new HarmonyMethod(typeof(Patches), nameof(AfterNextQuickslot)));
         }
 
         /// <summary>
@@ -64,6 +65,15 @@ namespace RTSmartQuicksaves
         private static void WarnOnQuicksave()
         {
             Main.WarnBrokenSoon();
+        }
+
+        /// <summary>Before the game picks a slot, so that it cannot pick a save that is then deleted.</summary>
+        private static void BeforeNextQuickslot(SaveManager __instance)
+        {
+            if (Main.Enabled)
+            {
+                Keeper.BeforeQuicksave(__instance);
+            }
         }
 
         /// <summary>

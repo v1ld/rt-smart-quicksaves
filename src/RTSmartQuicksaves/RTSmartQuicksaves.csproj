@@ -5,7 +5,7 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>RTSmartQuicksaves</AssemblyName>
     <RootNamespace>RTSmartQuicksaves</RootNamespace>
-    <Version>1.0.0</Version>
+    <Version>1.0.2</Version>
     <Deterministic>true</Deterministic>
     <DebugType>none</DebugType>
     <ImplicitUsings>disable</ImplicitUsings>

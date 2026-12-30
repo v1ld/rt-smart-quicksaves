@@ -78,6 +78,9 @@ game itself removes the oldest cloud copies to make room, manual saves included.
 The files on your computer stay. More quicksaves fill the space sooner, so choose
 lower numbers if you rely on the cloud.
 
+If you play on more than one computer, quicksaves deleted on one can come back
+from another. The next quicksave removes them again by the same rule.
+
 ## Install
 
 Copy `dist/RTSmartQuicksaves/` to
@@ -92,6 +95,9 @@ back to its own rotation over its quicksave slots setting, which the mod left at
 
 - When the game asks for its next quicksave slot, which would be its oldest one
   once all are used, the mod gives it a new one.
+- If there are more than 5 quicksaves above newest + older together, the mod
+  applies its rule before the save as well, so that the new save still gets a slot
+  and number of its own. (Before 1.0.2 it overwrote the oldest one.)
 - After the game has written a quicksave, the mod picks the ones to delete and
   hands them to the game's own delete function. It never touches files itself. A
   failed save deletes nothing.
