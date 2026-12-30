@@ -5,9 +5,10 @@ new save, and after each one the mod deletes the quicksaves you no longer need.
 You keep the last few, plus some older ones spread out over your play time. Press
 F5 as often as you like and still have a way back to an hour or two ago.
 
-Written against game build 1.7.2.2549 and tested there with keyboard and mouse.
-In an ironman (Grim Darkness) game the mod stays out of the way: that mode has a
-single save and keeps it.
+Download: <https://www.nexusmods.com/warhammer40kroguetrader/mods/905>
+
+Written against game version 1.7.2 (build 1.7.2.2549) and tested there with
+keyboard and mouse.
 
 ## What it does
 
@@ -31,6 +32,26 @@ in that playthrough.** To keep one for good, make a normal save.
 
 Never touched: manual saves, autosaves, saves of other playthroughs, and ironman
 games, which have only one save.
+
+### How it works
+
+- When the game asks for its next quicksave slot, which would be its oldest one
+  once all are used, the mod gives it a new one.
+- If there are more than 5 quicksaves above newest + older together, the mod
+  applies its rule before the save as well, so that the new save still gets a slot
+  and number of its own. (Before 1.0.2 it overwrote the oldest one.)
+- After the game has written a quicksave, the mod picks the ones to delete and
+  hands them to the game's own delete function. It never touches files itself. A
+  failed save deletes nothing.
+- Saves are ordered by the real time stored in them. The spacing is measured in
+  play time, as the difference in either direction, because play time goes back
+  when you load an older save. The saves of the abandoned branch then age out like
+  any others.
+- The save just made is never deleted.
+- If a load is under way or the game is refreshing its save list, nothing is
+  deleted; the next quicksave catches up.
+- If the mod does not fit a new game version, it stays off. If deleting fails, it
+  stops making new slots until it works again, so saves do not pile up.
 
 ## Settings
 
@@ -68,7 +89,34 @@ and tells you on screen a few seconds into the game and at every quicksave:
 are then no longer removed, and once 25 exist each new one overwrites the oldest.
 Until the mod is updated, make manual saves for anything you want to keep.
 
-## Steam Cloud
+## Install
+
+The game comes with Unity Mod Manager built in; no other mod is needed.
+
+Download the mod from
+[Nexus Mods](https://www.nexusmods.com/warhammer40kroguetrader/mods/905),
+or build it as described below.
+Copy the `RTSmartQuicksaves` folder, with `RTSmartQuicksaves.dll` and `Info.json`, to
+`<LocalLow>/Owlcat Games/Warhammer 40000 Rogue Trader/UnityModManager/RTSmartQuicksaves/`,
+then start the game.
+
+`<LocalLow>` is `%USERPROFILE%\AppData\LocalLow` on Windows. On Linux and the
+Steam Deck it is inside the game's Proton prefix:
+`steamapps/compatdata/2186680/pfx/drive_c/users/steamuser/AppData/LocalLow`.
+
+It can be added or removed at any time. The saves are ordinary ones and nothing of
+the mod is stored in them. With the mod switched off or removed, the game goes
+back to its own rotation over its quicksave slots setting, which the mod left at
+25 or higher: it fills the free slots, then overwrites the oldest quicksave.
+
+## Compatibility and limits
+
+- In an ironman (Grim Darkness) game the mod stays out of the way: that mode has a
+  single save and keeps it.
+- The message on screen after a quicksave is in English only.
+- Not tested in co-op.
+
+### Steam Cloud
 
 Deleting a quicksave also deletes its Steam Cloud copy, as if you had deleted it
 in the game's save window.
@@ -81,52 +129,126 @@ lower numbers if you rely on the cloud.
 If you play on more than one computer, quicksaves deleted on one can come back
 from another. The next quicksave removes them again by the same rule.
 
-## Install
+## Building from source
 
-Copy `dist/RTSmartQuicksaves/` to
-`<LocalLow>/Owlcat Games/Warhammer 40000 Rogue Trader/UnityModManager/RTSmartQuicksaves/`.
+### Prerequisites
 
-It can be added or removed at any time. The saves are ordinary ones and nothing of
-the mod is stored in them. With the mod switched off or removed, the game goes
-back to its own rotation over its quicksave slots setting, which the mod left at
-25 or higher: it fills the free slots, then overwrites the oldest quicksave.
+- The .NET 8 SDK or newer. No NuGet packages are used.
+- Your own copy of the game, for the reference DLLs.
 
-## How it works
+### Reference DLLs
 
-- When the game asks for its next quicksave slot, which would be its oldest one
-  once all are used, the mod gives it a new one.
-- If there are more than 5 quicksaves above newest + older together, the mod
-  applies its rule before the save as well, so that the new save still gets a slot
-  and number of its own. (Before 1.0.2 it overwrote the oldest one.)
-- After the game has written a quicksave, the mod picks the ones to delete and
-  hands them to the game's own delete function. It never touches files itself. A
-  failed save deletes nothing.
-- Saves are ordered by the real time stored in them. The spacing is measured in
-  play time, as the difference in either direction, because play time goes back
-  when you load an older save. The saves of the abandoned branch then age out like
-  any others.
-- The save just made is never deleted.
-- If a load is under way or the game is refreshing its save list, nothing is
-  deleted; the next quicksave catches up.
-- If the mod does not fit a new game version, it stays off. If deleting fails, it
-  stops making new slots until it works again, so saves do not pile up.
+The mod compiles against the game's own DLLs. They are copyrighted, are not
+included in this repository and must not be redistributed.
 
-## Build
+1. Make an empty folder for them.
+2. Copy into it the DLLs listed below from the game's `WH40KRT_Data/Managed`
+   folder.
+3. Copy `UnityModManager.dll` into it as well. It is in
+   `<LocalLow>/Owlcat Games/Warhammer 40000 Rogue Trader/UnityModManager/`.
 
-Needs the .NET 8 SDK and a directory holding the game's managed DLLs plus
-`UnityModManager.dll` and `0Harmony.dll`. These are only referenced, never
-copied.
+<details>
+<summary>DLLs from <code>WH40KRT_Data/Managed</code> (46)</summary>
 
-    dotnet build -c Release src/RTSmartQuicksaves -p:RTRefs=/path/to/dlls
+```
+0Harmony.dll
+Assembly-CSharp-firstpass.dll
+Code.dll
+Core.Async.dll
+DOTween.dll
+Kingmaker.Blueprints.Base.dll
+Kingmaker.Controllers.Enums.dll
+Kingmaker.Controllers.Interfaces.dll
+Kingmaker.Enums.dll
+Kingmaker.GameInfo.dll
+Kingmaker.PubSubSystem.Core.Interfaces.dll
+Kingmaker.Settings.Interfaces.dll
+Kingmaker.UI.InputSystems.Enums.dll
+Kingmaker.Utility.Enums.dll
+Kingmaker.Utility.FlagCountable.dll
+Newtonsoft.Json.dll
+Owlcat.Runtime.Core.dll
+Owlcat.Runtime.UI.dll
+Owlcat.Runtime.UniRx.dll
+Rewired_Core.dll
+RogueTrader.GameCore.dll
+RogueTrader.SharedTypes.dll
+StatefulRandom.dll
+System.Core.dll
+System.Runtime.dll
+System.Xml.dll
+System.dll
+UberLogger.dll
+UniRx.dll
+Unity.TextMeshPro.dll
+UnityEngine.AnimationModule.dll
+UnityEngine.CoreModule.dll
+UnityEngine.IMGUIModule.dll
+UnityEngine.InputLegacyModule.dll
+UnityEngine.JSONSerializeModule.dll
+UnityEngine.PhysicsModule.dll
+UnityEngine.SharedInternalsModule.dll
+UnityEngine.TextRenderingModule.dll
+UnityEngine.UI.dll
+UnityEngine.UIModule.dll
+UnityEngine.dll
+UnityModManagerBridge.dll
+Utility.DotNetExtensions.dll
+Utility.UnityExtensions.dll
+mscorlib.dll
+netstandard.dll
+```
 
-`RTRefs` defaults to the `RT_REFS` environment variable, then to
-`../../../rt-refs` relative to the project. Output goes to
-`dist/RTSmartQuicksaves/`.
+</details>
 
-The retention rule has tests that need no game files:
+### Build
+
+    dotnet build -c Release src/RTSmartQuicksaves -p:RTRefs=<folder with the reference DLLs>
+
+Give the full path of the folder. Instead of `-p:RTRefs` you can set the
+`RT_REFS` environment variable. The result is `dist/RTSmartQuicksaves/` with
+`RTSmartQuicksaves.dll` and `Info.json`, ready to install.
+
+### Tests
+
+The keep/remove rule has tests. They need the .NET 8 runtime but no game files:
 
     dotnet run --project tests/RetentionTests
 
+### Source layout
+
+| Folder | Contents |
+|---|---|
+| `src/RTSmartQuicksaves/` | the mod: C# sources, project file, `Info.json` |
+| `tests/RetentionTests/` | tests of the keep/remove rule |
+
+Files of the mod:
+
+| File | Role |
+|---|---|
+| Main.cs | Unity Mod Manager entry point, the settings window, on-screen messages |
+| Settings.cs | saved settings and their limits |
+| Patches.cs | the two Harmony patches: the next quicksave slot, and after a save is written |
+| Keeper.cs | gathers the playthrough's quicksaves and has the game delete the unneeded ones |
+| Retention.cs | the rule itself, free of game types |
+| Numbering.cs | the number in a quicksave's name |
+| GameSlots.cs | raises the game's own quicksave slots setting as a safety net |
+
+[DESIGN.md](DESIGN.md) explains why the mod works the way it does.
+
+### Notes for modders
+
+- Written against game version 1.7.2. The mod patches two methods of the game's
+  `SaveManager`: the public `GetNextQuickslot` and the private
+  `PostSaveCallback`. A game update can rename them. The mod checks for that
+  when it starts, by looking for the methods and never by comparing version
+  numbers, and then changes nothing and tells the player on screen.
+- Saves are only ever deleted through the game's own `RequestDeleteSave`, so
+  Steam Cloud copies and the save list stay consistent.
+- The rule in `Retention.cs` is plain C# with no game types, which is why it
+  can be tested on its own.
+
 ## Licence
 
-MIT; see `LICENSE`.
+MIT; see [LICENSE](LICENSE). The game and its DLLs belong to their owners and are
+not covered by it.
